@@ -26,8 +26,33 @@ sidebar_position: 4
 - 區塊儲存 (Block Storage)
 - 物件儲存 (Object Storage)
 - 網路
-- 附載平衡 (Load Balancer)
+- 負載平衡 (Load Balancer)
 - DNS
+- GPU（數量有限，需申請）
+
+> Q: 帳號到期後會怎樣？要如何延展？
+
+到期前系統會寄送預警信，直接回覆該信即可申請延展。到期並經過寬限期後帳號會被停用；之後經管理員確認，帳號與所有資源會被永久刪除。詳見[申請帳號](apply-account.md#帳號生命週期與到期通知)。
+
+> Q: 我的資料有備份嗎？
+
+沒有。Infra Labs 是社群實驗環境，不提供備份與可用性保證，請勿存放正式營運或敏感資料，重要資料請自行備份。維護時段會在 Telegram 頻道公告。
+
+> Q: 每月收到的成本報表是帳單嗎？
+
+不是。成本報表是「顯示計費（showback）」，以美元估算您使用資源的價值，讓大家了解這套免費基礎設施的成本，不會向您收取任何費用。計價方式請見[資源計價方式](architecture/operations/resource-pricing.md)。
+
+> Q: 有使用規範嗎？
+
+有。禁止挖礦、違法行為與攻擊性流量等，違反者帳號將被立即停權。全文請見[申請帳號](apply-account.md#使用規範)。
+
+## 負載平衡
+
+> Q: 我無法建立 Load Balancer？
+
+Load Balancer 權限需要在申請表單的「其餘設備」欄位勾選，或[聯絡管理員](mailto:infra@cloudnative.tw)另外開通。
+
+Infra Labs 的 Load Balancer 使用 OVN provider，只支援第 4 層（TCP / UDP / SCTP）負載平衡，負載平衡演算法只有 `SOURCE_IP_PORT`，不支援 HTTP 第 7 層規則與 TLS termination。
 
 ## VM
 

@@ -29,16 +29,15 @@
 
 目前 Infra Labs 提供不同種類的 VM 類型給不同需求的使用者。
 
-根據 VM 所使用的主機 CPU 分為三種類型
+根據 VM 所使用的主機 CPU 分為兩種類型
 
-- a1: ARM Ampere CPU (By Request)
 - d1: AMD Epyc Rome 7282 CPU
 - d2: AMD Epyc Milan 7413 CPU
-
-由於指令集的不同，a1 系列 VM 需使用 aarch64 結尾的 OS。
 
 ## GPU
 
 Infra Labs 有數量有限的 GPU，需要的人可以申請。目前有 NVIDIA RTX A5000、Tesla T10 和 Intel Arc Pro B50，可用型號與計價方式列在[資源計價](../architecture/operations/resource-pricing.md)。
 
-申請請寄信到 [infra@cloudnative.tw](mailto:infra@cloudnative.tw)，說明用途和大概的使用時間。
+申請帳號時可在表單的「其餘設備」欄位填寫 GPU；已有帳號的人請寄信到 [infra@cloudnative.tw](mailto:infra@cloudnative.tw)，說明用途和大概的使用時間。
+
+使用 GPU 的 VM 無法線上遷移（live migration），主機維護時需要關機。
