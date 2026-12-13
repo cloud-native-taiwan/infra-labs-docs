@@ -4,7 +4,7 @@ sidebar_position: 3
 
 # Pool 與 OpenStack 整合
 
-本頁記錄叢集中的每個 Ceph pool，並將各 pool 對映至其 OpenStack 使用者。Pool 設定資料來源為 `ceph osd pool ls detail` 及 ops repo 的 Ceph 組態，更新於 2026-12。
+本頁記錄叢集中的每個 Ceph pool，並將各 pool 對映至其 OpenStack 使用者。Pool 設定資料來源為 `ceph osd pool ls detail` 及 infra-labs-ops 儲存庫的 Ceph 組態，更新於 2026-12。
 
 ---
 
@@ -122,7 +122,7 @@ cinder-volume 目前運行於 openstack01、openstack02，尚未設定 active-ac
 PG 數量由 Ceph 的 PG autoscaler 管理，因此本頁不列出各 pool 的 PG 數（數值會隨資料量變動）。
 
 - `volumes` 與 `images` 設定 `bulk true`，讓 autoscaler 依穩定狀態的容量預先配置足夠的 PG。
-- `mon_target_pg_per_osd` 固定為 100、`mon_max_pg_per_osd` 固定為 250，沿用 Tentacle 的預設值，避免升級至 Umbrella 後預設值加倍，造成 WAL/DB 共置的 HDD 大量 PG 分裂。日後會在評估後再刻意調高。
+- `mon_target_pg_per_osd` 固定為 100、`mon_max_pg_per_osd` 固定為 250，沿用 Tentacle 的預設值，避免升級至 Umbrella 後預設值加倍，造成 WAL/DB 共置的 HDD 大量 PG 分裂。
 - Balancer 使用 `upmap-read` 模式，同時平衡資料與讀取分佈。
 
 ---

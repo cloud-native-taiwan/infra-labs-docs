@@ -33,7 +33,7 @@ Infra Labs 的運算與儲存由五台實體伺服器組成（其中四台運行
 |------|-----|------|
 | `cpu_allocation_ratio` | 4.0 | vCPU 超額配置 4 倍 |
 | `ram_allocation_ratio` | 1.0 | 自 2026-12 起不再超額配置記憶體。NUMA flavor 會將 VM 記憶體嚴格綁定在單一 NUMA 節點上，超額配置容易造成該節點 OOM |
-| `reserved_host_memory_mb` | 65536 | 每台 Hypervisor 保留 64 GB 給主機本身及 Ceph OSD |
+| `reserved_host_memory_mb` | 65536 | 每台 Hypervisor 保留 64 GiB 給主機本身及 Ceph OSD |
 | NUMA 配置策略 | packing | 先填滿一個 NUMA 節點再使用下一個，讓另一個節點保留給大型 VM |
 | CPU 模式 | `host-passthrough` | VM 可看到主機 CPU 的完整指令集 |
 | RBD 磁碟快取 | 停用（`network=none`） | 實測啟用 librbd cache 沒有帶來效益，因此維持停用 |

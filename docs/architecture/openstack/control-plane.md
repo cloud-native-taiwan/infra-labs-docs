@@ -67,7 +67,7 @@ graph TD
 | 元件 | 詳細資訊 |
 |------|----------|
 | **內部 VIP** | 192.168.113.252，位於 VLAN 1113（API 網路），供服務間及內部端點使用 |
-| **外部 VIP** | 192.168.113.253，對應公開端點 openstack.cloudnative.tw（TLS 於 HAProxy 終結） |
+| **外部 VIP** | 192.168.113.253，對應公開端點 openstack.cloudnative.tw（TLS 於 HAProxy 終結）；此為私有位址，公開流量經邊界的位址轉換後抵達 |
 | **協定** | VRRP，用於控制節點之間的 VIP 故障轉移 |
 
 - **HAProxy** 與 **Keepalived** 皆運行於三個控制節點（`openstack01`、`openstack02`、`openstack04`）。HAProxy 將 API 請求負載平衡至三個控制節點上的後端服務；僅持有 VIP 的節點會實際接收流量。

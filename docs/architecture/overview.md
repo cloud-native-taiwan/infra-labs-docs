@@ -152,7 +152,7 @@ Infra Labs 採用 IPv4 與 IPv6 dual stack。
 **理由：**
 - 顯示計費能凸顯免費基礎設施的真實價值，並溫和地鼓勵清理閒置資源，而不引入金流或計費的負擔。
 - CloudKitty 為 OpenStack 原生計價服務，可直接取用既有的 Keystone、Nova 及 Prometheus 資料。
-- Kolla-Ansible 2026.1 移除 influxdb 後，OpenSearch 為其支援的 storage v2 後端，且可與未來的集中式日誌共用同一套叢集。
+- Kolla-Ansible 2026.1 移除 influxdb 後，OpenSearch 為其支援的 storage v2 後端，並與服務日誌（短期保存）共用同一套叢集。
 - 費率錨定於平價雲端水準（無 SLA），詳見[資源計價方式](operations/resource-pricing.md)。
 
 ---

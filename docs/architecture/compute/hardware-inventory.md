@@ -82,7 +82,7 @@ Ceph OSD 權重：osd.7（hdd、14.55 TiB）、osd.11（hdd、14.55 TiB）、osd
 |------|------|
 | CPU | Intel Xeon Silver 4110（8C/16T） |
 | 核心 / 執行緒 | 8C / 16T |
-| 記憶體 | DDR4 ECC（容量重新確認中） |
+| 記憶體 | DDR4 ECC（純儲存節點，不提供 VM 記憶體） |
 | 開機磁碟 | Intel SSDSCKHB12 120 GB SSD x2（md0 RAID） |
 | 資料網卡 | Mellanox ConnectX-4 Lx 2x25GbE（bond0、LACP） |
 | 管理網卡 | 2x1GbE 內建 |
@@ -108,7 +108,7 @@ Ceph OSD 權重：osd.12（hdd、14.55 TiB）、osd.34（hdd、14.55 TiB）。�
 | openstack02 | 512 GB |
 | openstack04 | 256 GB |
 | openstack05 | 256 GB |
-| openstack06 | 重新確認中（純儲存節點，不提供 VM 記憶體） |
+| openstack06 | 不列入（純儲存節點，不提供 VM 記憶體） |
 
 四台 Hypervisor（openstack01、02、04、05）合計 1,536 GB。
 

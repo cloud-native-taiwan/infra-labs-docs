@@ -31,7 +31,7 @@ sidebar_position: 2
 - 所有公開端點使用 HTTPS（TLS 於 HAProxy 終止）。
 - 所有內部端點使用 API VIP（192.168.113.252）上的純 HTTP，經由 VLAN 1113。
 - Swift 端點由 Ceph RADOS Gateway（RGW）提供，支援 S3 相容及 Swift 相容的物件儲存。
-- 網頁主控台有兩個：**Horizon**（主要儀表板，`https://openstack.cloudnative.tw`）與 **Skyline**（替代主控台，使用者經由 `https://console.cloudnative.tw` 存取）。兩者並存，Skyline 並未取代 Horizon。
+- 網頁主控台有兩個：**Horizon**（主要儀表板，`https://openstack.cloudnative.tw`）與 **Skyline**（替代主控台，使用者經由 `https://console.cloudnative.tw` 存取）。兩者並存，Skyline 並未取代 Horizon。上表的 Skyline `:9998` 為 Keystone 服務目錄中的端點，一般使用者請使用 `console.cloudnative.tw`。
 - CloudKitty（`rating`）提供資源計價（rating），為每月的 **顯示計費（showback）** 報表計算成本；其計價資料儲存於 OpenSearch（見[控制平面](control-plane.md#opensearch)）。計價邏輯與費率詳見[資源計價方式](../operations/resource-pricing.md)。
 - 內部端點埠號為 Kolla-Ansible 預設值；若有自訂 `*_api_port`，請以實際 Keystone 目錄為準（`openstack endpoint list`）。
 - Region：**RegionOne**（單一 region 部署）。

@@ -133,7 +133,7 @@ sequenceDiagram
 sequenceDiagram
     participant User as User / Client
     participant DNS as DNS<br/>openstack.cloudnative.tw
-    participant VIP as 外部 VIP<br/>（Keepalived，控制節點之一持有）
+    participant VIP as 外部 VIP<br/>（私有位址，經邊界 NAT 對外；Keepalived 持有）
     participant HAProxy as HAProxy<br/>(TLS Termination)
     participant API as OpenStack API Services<br/>(openstack01/02/04)
 

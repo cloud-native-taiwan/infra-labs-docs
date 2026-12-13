@@ -48,7 +48,7 @@ Blackbox exporter 探測 OpenStack API / Horizon、Skyline 主控台及 S3 物�
 
 ### 安全偵測
 
-- 持續高 CPU 使用率的 VM（疑似挖礦）偵測（[ADR-0024](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0024-cryptominer-detection.md)）。
+- 疑似挖礦等濫用行為的偵測（[ADR-0024](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0024-cryptominer-detection.md)）。
 - Keystone 驗證失敗異常激增偵測。
 
 ## 告警模型

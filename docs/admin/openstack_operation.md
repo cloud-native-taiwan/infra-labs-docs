@@ -24,4 +24,4 @@ Kolla 設定位於 infra-labs-ops 的 `kolla/` 目錄。安裝與部署主機的
 
 ## 更新憑證 {#update-certificate}
 
-Infra Labs 的憑證使用 [Let's Encrypt](https://letsencrypt.org/) 簽發，更新已自動化：部署主機上的 systemd timer 每天執行兩次憑證更新 playbook，分別更新 Kolla HAProxy、邊緣 HAProxy 與 Harbor 的憑證，不需要手動操作。設計與細節請參考 infra-labs-ops 的 ADR-0019。
+Infra Labs 的憑證使用 [Let's Encrypt](https://letsencrypt.org/) 簽發，更新已自動化：部署主機上的 systemd timer 每天執行兩次憑證更新腳本，分別更新 Kolla HAProxy、邊緣 HAProxy 與 Harbor 的憑證，不需要手動操作。設計與細節請參考 infra-labs-ops 的 ADR-0019。

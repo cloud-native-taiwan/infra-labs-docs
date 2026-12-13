@@ -40,4 +40,4 @@ Infra Labs 有數量有限的 GPU，需要的人可以申請。目前有 NVIDIA 
 
 申請帳號時可在表單的「其餘設備」欄位填寫 GPU；已有帳號的人請寄信到 [infra@cloudnative.tw](mailto:infra@cloudnative.tw)，說明用途和大概的使用時間。
 
-使用 GPU 的 VM 無法線上遷移（live migration），主機維護時需要關機。
+使用 GPU 的 VM 無法線上遷移（live migration），主機維護時會隨主機原地重新開機。

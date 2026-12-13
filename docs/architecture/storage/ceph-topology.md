@@ -73,7 +73,7 @@ graph TB
 | Daemon 類型 | 數量 | 主機 |
 |-------------|------|------|
 | MON | 3 | openstack01、openstack02、openstack04（leader 由 Paxos 選出） |
-| MGR | 2 | 排在帶有 `mgr` 標籤的控制節點上（圖中為撰寫時的位置）；active/standby 由 Ceph 決定，可能移動 |
+| MGR | 2 | 排在帶有 `mgr` 標籤的控制節點上（圖中位置僅供參考）；active/standby 由 Ceph 決定，可能移動 |
 | OSD | 17 | openstack01（3）、openstack02（5）、openstack04（4）、openstack05（3）、openstack06（2） |
 | RGW | 3 | openstack01、openstack02、openstack04（single zone） |
 | Crash | 5 | 每台 OSD 主機各一個 |
