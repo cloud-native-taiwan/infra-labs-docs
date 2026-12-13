@@ -69,35 +69,23 @@ Ceph 根據底層儲存媒體類型自動為每個 OSD 指派裝置類別。CRUS
 
 ## CRUSH 規則
 
-以下規則已在叢集中定義。資料來源為 `ceph osd crush rule dump`。
+以下規則已在叢集中定義。2026-07 的整理已移除未使用的遺留規則（`default.rgw.buckets.data`、`testbench`、`volumes-hdd`、`images`）及已除役的 `arm01` host bucket；Ceph 不會重新編號規則 ID，因此保留下來的規則 ID 不連續。
 
 | 規則 ID | 規則名稱 | 類型 | 裝置類別 | Failure Domain | 步驟摘要 |
 |---------|----------|------|----------|----------------|----------|
 | 0 | replicated_rule | replicated | all | host | 預設規則；chooseleaf firstn，host 層級 |
 | 1 | replicated_nvme | replicated | nvme | host | chooseleaf firstn，host 層級，僅 NVMe |
-| 2 | default.rgw.buckets.data | replicated (indep) | hdd | host | chooseleaf indep，host 層級，僅 HDD |
 | 3 | replicated_sata_ssd | replicated | sata_ssd | host | chooseleaf firstn，host 層級，僅 SATA SSD |
-| 4 | testbench | replicated (indep) | hdd | host | chooseleaf indep，host 層級，僅 HDD |
-| 5 | volumes-hdd | replicated (indep) | hdd | host | chooseleaf indep，host 層級，僅 HDD |
-| 6 | images | replicated (indep) | hdd | host | chooseleaf indep，host 層級，僅 HDD |
 | 7 | replicated_hdd | replicated | hdd | host | chooseleaf firstn，host 層級，僅 HDD |
 
 ### 規則與 Pool 對映
 
 | 規則 | 使用該規則的 Pool |
 |------|-----------------|
-| replicated_rule (0) | （預設，目前未使用） |
-| replicated_nvme (1) | .mgr、volumes、vms、.rgw.root、default.rgw.log、default.rgw.control、default.rgw.meta、default.rgw.buckets.index、default.rgw.buckets.non-ec、testbench |
-| default.rgw.buckets.data (2) | （未使用——已由規則 7 取代） |
+| replicated_rule (0) | 新建 pool 的預設規則；現有 pool 皆明確指定裝置類別規則 |
+| replicated_nvme (1) | .mgr、volumes、vms、.rgw.root、default.rgw.log、default.rgw.control、default.rgw.meta、default.rgw.buckets.index、default.rgw.buckets.non-ec |
 | replicated_sata_ssd (3) | volumes-sata-ssd |
-| testbench (4) | （未使用） |
-| volumes-hdd (5) | （未使用） |
-| images (6) | （未使用） |
 | replicated_hdd (7) | backups、images、default.rgw.buckets.data |
-
-### 遺留規則
-
-規則 2、4、5 和 6 使用 `chooseleaf_indep`（一種 erasure coding 風格的選擇演算法），但被套用於 replicated pool。這些似乎是早期叢集設定遺留的規則。目前未指派至任何使用中的 pool（規則 2 已被規則 7 取代用於 RGW bucket 資料）。可安全清除。
 
 ---
 
@@ -119,7 +107,7 @@ Ceph 根據底層儲存媒體類型自動為每個 OSD 指派裝置類別。CRUS
 - **具有 SATA SSD OSD 的主機**：openstack01（1 個 OSD）、openstack02（1 個 OSD）、openstack05（1 個 OSD）
 - **複製設定**：size=2、min_size=1（volumes-sata-ssd pool）
 - **分析**：僅維持 2 份副本。遺失 1 台主機會使資料僅剩單一副本（min_size=1 允許繼續 I/O）。若 3 台主機中遺失 2 台，則副本恰好落在該 2 台主機上的物件將會遺失。
-- **風險**：這是刻意的成本/容量權衡。降低的複製份數僅適用於可容忍較高風險的工作負載。關鍵資料不應使用此層級。
+- **風險**：這是刻意接受的風險。此 pool 只存放維運端擁有、可重建的快取 volume，遺失時只需重新暖機，不會遺失資料；若改為 size=3，此裝置類別的使用率將接近 75%，主機故障時沒有 rebalance 餘裕。任何無法重建的資料都不得放在此層級，所有面向租戶的 pool 均維持 3/2。
 
 ### HDD 層級
 

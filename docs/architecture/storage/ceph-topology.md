@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Ceph 叢集拓撲
 
-本頁記錄 Ceph daemon 配置、OSD 佈局、容量及 I/O 特性。所有資料來源為透過 `cephadm shell` 進行的即時叢集檢查。
+本頁記錄 Ceph daemon 配置、OSD 佈局、容量及 I/O 特性。資料來源為透過 `cephadm shell` 進行的叢集檢查及 cephadm service spec，更新於 2026-12。
 
 ---
 
@@ -12,8 +12,9 @@ sidebar_position: 1
 
 | 參數 | 數值 |
 |------|------|
-| 版本 | Tentacle（Ceph 20.x，Squid 的後繼版本） |
-| 部署方式 | Cephadm（容器化 daemon） |
+| 版本 | Umbrella（Ceph 21.2.x，Tentacle 的後繼版本） |
+| OpenStack 用戶端程式庫 | Tentacle（20.2.x），隨 Kolla 服務映像建置 |
+| 部署方式 | Cephadm（容器化 daemon），套件來自上游 Ceph 的 Debian trixie 套件庫 |
 
 ---
 
@@ -22,8 +23,8 @@ sidebar_position: 1
 ```mermaid
 graph TB
     subgraph openstack01["openstack01"]
-        MON1["MON (leader)"]
-        MGR1["MGR (standby)"]
+        MON1["MON"]
+        MGR1["MGR"]
         OSD01_3["OSD.3 (nvme)"]
         OSD01_6["OSD.6 (nvme)"]
         OSD01_2["OSD.2 (sata_ssd)"]
@@ -33,7 +34,7 @@ graph TB
 
     subgraph openstack02["openstack02"]
         MON2["MON"]
-        MGR2["MGR (active)"]
+        MGR2["MGR"]
         OSD02_0["OSD.0 (nvme)"]
         OSD02_1["OSD.1 (nvme)"]
         OSD02_5["OSD.5 (nvme)"]
@@ -71,8 +72,8 @@ graph TB
 
 | Daemon 類型 | 數量 | 主機 |
 |-------------|------|------|
-| MON | 3 | openstack01（leader）、openstack02、openstack04 |
-| MGR | 2 | openstack02（active）、openstack01（standby） |
+| MON | 3 | openstack01、openstack02、openstack04（leader 由 Paxos 選出） |
+| MGR | 2 | 排在帶有 `mgr` 標籤的控制節點上（圖中為撰寫時的位置）；active/standby 由 Ceph 決定，可能移動 |
 | OSD | 17 | openstack01（3）、openstack02（5）、openstack04（4）、openstack05（3）、openstack06（2） |
 | RGW | 3 | openstack01、openstack02、openstack04（single zone） |
 | Crash | 5 | 每台 OSD 主機各一個 |
