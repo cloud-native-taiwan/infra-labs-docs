@@ -10,13 +10,16 @@ sidebar_position: 2
 
 | 資產 | 保護方式 | 備註 |
 |------|----------|------|
-| 設定檔 | Git 儲存庫（Infra-Labs-Config、infra-labs-kolla-ansible） | 權威的事實來源 |
-| 機密資料 | 設定檔儲存庫中的 Ansible Vault 加密 | Vault 密碼必須安全地儲存於儲存庫之外 |
-| Ceph 資料 | 透過複寫保護（依 pool 不同，size 為 2 或 3） | 不能替代備份 |
-| MariaDB | Galera SST 用於叢集復原 | <!-- TODO: Confirm backup schedule and method --> |
+| 設定檔 | Git 儲存庫（[infra-labs-ops](https://github.com/cloud-native-taiwan/infra-labs-ops)） | 權威的事實來源 |
+| 機密資料 | 設定檔儲存庫中的 Ansible Vault 加密 | Vault 密碼由管理員保管，不納入 Git |
+| Ceph 資料 | 透過複寫保護（租戶 pool 為 size=3） | 不能替代備份 |
+| MariaDB | 由部署主機排程執行 `kolla-ansible mariadb-backup`：每週一次完整備份、其餘每日增量備份（[ADR-0020](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0020-mariadb-backup.md)）；備份逾期未成功時會告警 | 備份存放於叢集內，目前沒有異地副本 |
 | OpenStack 映像檔（Glance） | 位於 Ceph「images」pool（HDD，size=3） | |
-| Cinder 磁碟區 | 位於 Ceph「volumes」pool（NVMe，size=3）或「volumes-sata-ssd」（size=2） | SATA SSD 層保護不足 |
+| Cinder 磁碟區 | 位於 Ceph「volumes」pool（NVMe，size=3） | |
+| 快取資料 | 位於 Ceph「volumes-sata-ssd」pool（size=2） | 僅存放可重建的維運快取（[ADR-0026](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0026-sata-ssd-cache-pool-replication.md)） |
 | Cinder 備份 | 位於 Ceph「backups」pool（HDD，size=3） | |
+
+> 租戶 VM 與磁碟區的資料不另行備份。使用者應自行備份重要資料。
 
 ## 復原情境
 
@@ -36,17 +39,25 @@ sidebar_position: 2
 
 - Galera、RabbitMQ、Ceph MON 和 OVN 失去 quorum。
 - 服務無法接受寫入；讀取可能短暫維持。
-- 復原：需要手動 Galera bootstrap、RabbitMQ 叢集重設及 Ceph MON 復原。預期會有顯著的停機時間。
+- 復原：需要以 `kolla-ansible mariadb-recovery` 復原 Galera、確認 RabbitMQ 重新組成多數，並復原 Ceph MON。預期會有顯著的停機時間。
 
 ### 4. Arista 核心交換器故障
 
 - 全面網路中斷。所有資料平面流量停止。
-- 復原：更換硬體並還原設定。交換器設定應進行版本控制。
+- 復原：更換硬體並還原設定。交換器設定應進行版本控制。更換交換器等需要全叢集停機的作業，依照全叢集關機與冷啟動程序進行（見下方「復原程序」）。
 
 ### 5. 整個站點毀損
 
 - 實體站點完全損毀。
-- 復原：使用 Git 儲存庫從零開始重新部署。運算和網路服務可以重建；資料遺失取決於 Ceph pool 和 MariaDB 是否存在異地備份。
+- 復原：使用 Git 儲存庫從零開始重新部署。運算和網路服務可以重建；由於 Ceph 資料與 MariaDB 備份目前皆無異地副本，租戶資料與 OpenStack 資料庫將會遺失。
+
+## 復原程序
+
+以下程序維護於 [infra-labs-ops](https://github.com/cloud-native-taiwan/infra-labs-ops) 儲存庫：
+
+- [全叢集關機與冷啟動](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/runbooks/cluster-power.md) -- 由維運人員在場執行的 `cluster-shutdown.yml` / `cluster-startup.yml`，涵蓋計畫性停機（例如更換交換器）與非預期斷電後的復原。
+- [滾動重開機](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/runbooks/rolling-reboot.md) -- 逐台重開主機（[ADR-0033](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0033-rolling-reboot-playbook.md)）。
+- 健康檢查閘門 -- 破壞性操作前的叢集冗餘檢查（[ADR-0017](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0017-health-gate.md)）。
 
 ## RTO/RPO 分析
 

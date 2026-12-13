@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # 服務目錄與端點
 
-所有 OpenStack 服務皆註冊於 Keystone 服務目錄中，具備公開端點和內部端點。公開端點透過 HAProxy 以 TLS 提供服務。內部端點則使用 API VIP（192.168.113.252）上的純 HTTP。
+所有 OpenStack 服務皆註冊於 Keystone 服務目錄中，具備公開端點和內部端點。公開端點透過外部 VIP 上的 HAProxy 以 TLS 提供服務。內部端點則使用內部 API VIP（192.168.113.252）上的純 HTTP。
 
 ## 端點列表
 
@@ -31,7 +31,7 @@ sidebar_position: 2
 - 所有公開端點使用 HTTPS（TLS 於 HAProxy 終止）。
 - 所有內部端點使用 API VIP（192.168.113.252）上的純 HTTP，經由 VLAN 1113。
 - Swift 端點由 Ceph RADOS Gateway（RGW）提供，支援 S3 相容及 Swift 相容的物件儲存。
-- Skyline 為儀表板 UI，取代 Horizon。
+- 網頁主控台有兩個：**Horizon**（主要儀表板，`https://openstack.cloudnative.tw`）與 **Skyline**（替代主控台，使用者經由 `https://console.cloudnative.tw` 存取）。兩者並存，Skyline 並未取代 Horizon。
 - CloudKitty（`rating`）提供資源計價（rating），為每月的 **顯示計費（showback）** 報表計算成本；其計價資料儲存於 OpenSearch（見[控制平面](control-plane.md#opensearch)）。計價邏輯與費率詳見[資源計價方式](../operations/resource-pricing.md)。
 - 內部端點埠號為 Kolla-Ansible 預設值；若有自訂 `*_api_port`，請以實際 Keystone 目錄為準（`openstack endpoint list`）。
 - Region：**RegionOne**（單一 region 部署）。
@@ -53,6 +53,7 @@ graph TD
     Skyline["Skyline<br/>(dashboard)"]
     CloudKitty["CloudKitty<br/>(rating)"]
     OpenSearch["OpenSearch<br/>(rating storage)"]
+    Ceph["Ceph RBD<br/>(block storage backend)"]
 
     Nova --> KS
     Nova --> Neutron
@@ -61,8 +62,10 @@ graph TD
     Nova --> Placement
     Neutron --> KS
     Glance --> KS
-    Glance --> Swift
+    Glance -.->|映像檔儲存| Ceph
     Cinder --> KS
+    Cinder -.->|磁碟區儲存| Ceph
+    Nova -.->|VM 磁碟| Ceph
     Swift --> KS
     Heat --> KS
     Heat --> Nova
@@ -72,7 +75,6 @@ graph TD
     Designate --> Neutron
     Octavia --> KS
     Octavia --> Neutron
-    Octavia --> Nova
     Skyline --> KS
     Placement --> KS
     CloudKitty --> KS
@@ -80,6 +82,6 @@ graph TD
     CloudKitty -.->|計價資料儲存| OpenSearch
 ```
 
-> OpenSearch 為後端資料儲存（datastore），並非註冊於 Keystone 目錄的服務，故以虛線表示。
+> OpenSearch 與 Ceph RBD 為後端資料儲存（datastore），並非註冊於 Keystone 目錄的服務，故以虛線表示。
 
-所有服務皆透過 Keystone 進行驗證。Nova 是關聯性最高的服務，依賴 Neutron 提供網路、Glance 提供映像檔、Cinder 提供磁碟區，以及 Placement 進行資源追蹤。
+所有服務皆透過 Keystone 進行驗證。Nova 是關聯性最高的服務，依賴 Neutron 提供網路、Glance 提供映像檔、Cinder 提供磁碟區，以及 Placement 進行資源追蹤。Glance、Cinder 與 Nova 的資料皆存放於 Ceph RBD；Octavia 僅使用 OVN provider，不依賴 Nova 建立 amphora VM。

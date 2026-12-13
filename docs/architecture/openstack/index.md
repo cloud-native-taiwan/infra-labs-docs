@@ -20,7 +20,8 @@ Infra Labs 透過 **Kolla-Ansible** 部署 OpenStack，所有服務皆以 Docker
 
 ## 部署參考
 
+- **OpenStack 版本**：2026.2
 - **部署工具**：Kolla-Ansible（容器化 OpenStack）
 - **容器執行環境**：Docker
-- **容器映像檔**：AMD64，託管於 Harbor registry（registry.cloudnative.tw）
-- **設定檔儲存庫**：[infra-labs-kolla-ansible](https://github.com/cloud-native-taiwan/infra-labs-kolla-ansible)
+- **容器映像檔**：AMD64，自行建置並託管於 Harbor registry（registry.cloudnative.tw）；包含修補過的 Neutron 映像檔，以及 Ceph Tentacle 客戶端函式庫
+- **設定檔儲存庫**：[infra-labs-ops](https://github.com/cloud-native-taiwan/infra-labs-ops)（原 `infra-labs-kolla-ansible` 已併入此儲存庫）

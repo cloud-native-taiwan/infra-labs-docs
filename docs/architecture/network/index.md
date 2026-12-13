@@ -30,26 +30,26 @@ Arista 為網路核心。其 32 埠 100GbE (QSFP28) 交換機透過 breakout 線
 
 ### 管理平面 -- Juniper EX3300-48T
 
-EX3300 為 IPMI/BMC 介面及帶外管理提供 1GbE 銅纜連線。在 L2 層級上與資料平面完全隔離；兩者之間唯一的路徑需經由 NFX250 邊界路由器。此設計確保即使資料平面設定錯誤或遭受攻擊，管理存取仍可使用。
+EX3300 為 IPMI/BMC 介面及帶外管理提供 1GbE 銅纜連線。在 L2 層級上與資料平面隔離，跨平面流量受到限制。此設計確保即使資料平面設定錯誤或遭受攻擊，管理存取仍可使用。
 
 主要特性：
 - 48 埠 1GbE 銅纜
-- VLAN 1007 (oob-mgmt, 192.168.7.0/24)
-- 透過 Et27/3 連接至 Arista，提供有限的跨平面流量
+- VLAN 1007（oob-mgmt，帶外管理）
+- 透過 10GbE trunk 連接至 Arista，提供有限的跨平面流量
 - MTU 1500
 
 ### 邊界 -- Juniper NFX250
 
-單一 NFX250 設備（主機名稱 `fw1`）位於網路邊緣。其具備 8 個 RJ-45 埠（ge-0/0/0 至 ge-0/0/7）用於伺服器管理連線，另有 10GbE SFP+ 上行鏈路連接至 Arista。JunOS 主機本身提供：
-- 管理網路預設閘道 (192.168.0.254 on ge-1/0/0.1)
+單一 NFX250 設備（主機名稱 `fw1`）位於網路邊緣。其具備 8 個 RJ-45 埠用於伺服器管理連線，另有 10GbE SFP+ 上行鏈路連接至 Arista。JunOS 主機本身提供：
+- 管理網路預設閘道 (192.168.0.254)
 - 管理主機的 NAT 出站網際網路存取
 - 邊界路由與防火牆
 
-NFX250 同時託管一台 VNF 虛擬機，提供：
-- WireGuard VPN 端點 (192.168.118.1/24 on wg0)
-- 部署主機（容器 registry 及自動化工具）
-
-NFX250 具有兩個管理平面 IP：192.168.7.1（ge-1/0/0.3，OOB 管理閘道）及 192.168.7.11（fxp0，設備管理）。透過 10GbE trunk 連接至 Arista。
+NFX250 同時託管一台 VNF 虛擬機（部署主機 `deploy01`），提供：
+- 管理員 VPN 端點
+- Kolla-Ansible 部署工具與容器 registry（Harbor）
+- 邊界 HAProxy（Skyline 主控台等對外路由）
+- 憑證更新、資料庫備份、帳號自動化與用量報表等排程工作
 
 ## 網路拓撲圖
 
@@ -60,12 +60,12 @@ graph TB
     end
 
     subgraph Boundary["Boundary Plane"]
-        NFX1["NFX250 (fw1)<br/>Boundary Router<br/>192.168.7.1 / .11"]
-        NFXVM["NFX250 VM (VNF)<br/>VPN / Deployment Host<br/>192.168.0.1"]
+        NFX1["NFX250 (fw1)<br/>Boundary Router"]
+        NFXVM["NFX250 VM (VNF)<br/>VPN / Deployment Host"]
     end
 
     subgraph DataPlane["Data Plane"]
-        Arista["Arista DCS-7060CX-32S<br/>Core Switch / Router<br/>192.168.7.15 (Ma1)"]
+        Arista["Arista DCS-7060CX-32S<br/>Core Switch / Router"]
     end
 
     subgraph MgmtPlane["Management Plane"]
@@ -84,7 +84,7 @@ graph TB
     NFX1 --- Arista
     NFXVM -.- NFX1
 
-    Arista --- |"Et27/2, Et27/3<br/>10GbE trunk"| EX3300
+    Arista --- |"10GbE trunk"| EX3300
 
     Arista --- OS01
     Arista --- OS02
@@ -104,7 +104,7 @@ graph TB
 | 平面 | MTU | 介面 |
 |------|-----|------|
 | 資料平面 | 9000 | bond0, bond0.1113, bond0.1115, bond0.100, bond0.101 |
-| 管理平面 | 1500 | eno1, IPMI/BMC, Ma1 |
+| 管理平面 | 1500 | eno1, IPMI/BMC, 交換機管理埠 |
 | 上游鏈路 | 9000 | Po1001 (Arista to AS38008) |
 
 ## 雙棧定址
@@ -114,7 +114,7 @@ graph TB
 | IPv4 | 103.122.116.0/23 (VLAN 2116) |
 | IPv6 | 2403:8ec0::/48 |
 
-IPv4 與 IPv6 前綴皆透過 eBGP 宣告至 AS38008，使用 bgp-apernet VRF (AS 147035)。
+IPv4 與 IPv6 前綴皆透過 eBGP 宣告至 AS38008（本地 AS 147035）。
 
 ## 子頁面
 

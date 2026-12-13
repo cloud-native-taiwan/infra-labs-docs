@@ -4,19 +4,19 @@ sidebar_position: 1
 
 # 實體拓撲
 
-本頁文件記錄每台網路設備、其角色及設備間的實體線纜連接。所有資料均來自即時設備查詢。
+本頁文件記錄每台網路設備、其角色及設備間的實體線纜連接。
 
 ## 設備清冊
 
-| 設備 | 主機名稱 | 型號 | 作業系統 | 角色 | 管理 IP | 關鍵規格 |
-|------|----------|------|----------|------|---------|----------|
-| NFX250 | fw1 | Juniper NFX250 | Junos 22.4R1.10 | 邊界路由器 | 192.168.7.1 (ge-1/0/0.3), 192.168.7.11 (fxp0) | NAT、閘道、VNF 主機（VPN 及部署 VM） |
-| Arista | cr1 | DCS-7060CX-32S | EOS 4.31.3.1M | 核心交換機 / 路由器 | 192.168.7.15 (Ma1) | 32x100G QSFP28，執行 node-exporter 及 snmp-exporter 容器 |
-| EX3300 | - | Juniper EX3300-48T | - | 管理交換機 | - | 48x1GbE 銅纜 |
+| 設備 | 主機名稱 | 型號 | 作業系統 | 角色 | 關鍵規格 |
+|------|----------|------|----------|------|----------|
+| NFX250 | fw1 | Juniper NFX250 | Junos | 邊界路由器 | NAT、閘道、VNF 主機（VPN 及部署 VM） |
+| Arista | cr1 | DCS-7060CX-32S | EOS | 核心交換機 / 路由器 | 32x100G QSFP28，執行 node-exporter 及 snmp-exporter 容器 |
+| EX3300 | - | Juniper EX3300-48T | Junos | 管理交換機 | 48x1GbE 銅纜 |
 
 ### Arista DCS-7060CX-32S (cr1)
 
-Arista（主機名稱 `cr1`，EOS 4.31.3.1M）為唯一的資料平面交換機。同時執行兩個監控容器：**node-exporter**（Prometheus 主機指標）及 **snmp-exporter**（Prometheus SNMP 指標）。其 32 個 QSFP28 埠以三種方式使用：
+Arista（主機名稱 `cr1`）為唯一的資料平面交換機。同時執行兩個監控容器：**node-exporter**（Prometheus 主機指標）及 **snmp-exporter**（Prometheus SNMP 指標），由 Prometheus 抓取。其 32 個 QSFP28 埠以三種方式使用：
 
 1. **Breakout 為 4x25GbE SFP28** -- 提供伺服器上行鏈路 (Et1/1 至 Et4/4)。
 2. **原生 100GbE** -- 提供至 AS38008 的上游 trunk (Et31/1, Et32/1 組成 Po1001)。
@@ -24,7 +24,7 @@ Arista（主機名稱 `cr1`，EOS 4.31.3.1M）為唯一的資料平面交換機�
 
 ### Juniper NFX250
 
-單一 NFX250（主機名稱 `fw1`，Junos 22.4R1.10）提供實驗室網路與公用網際網路之間的邊界功能。其具備 8 個 RJ-45 埠（ge-0/0/0 至 ge-0/0/7）用於伺服器管理連線及 IPMI，另有 10GbE SFP+ 上行鏈路連接至 Arista。該設備託管一台 Linux 虛擬機，執行 NAT、WireGuard VPN，並作為帶內管理 VLAN 的預設閘道。設備具有兩個管理平面 IP：192.168.7.1 位於 ge-1/0/0.3（OOB 管理閘道）及 192.168.7.11 位於 fxp0（設備管理）。
+單一 NFX250（主機名稱 `fw1`）提供實驗室網路與公用網際網路之間的邊界功能。其具備 8 個 RJ-45 埠（ge-0/0/0 至 ge-0/0/7）用於伺服器管理連線及 IPMI，另有 10GbE SFP+ 上行鏈路連接至 Arista。JunOS 本身負責 NAT 並作為帶內管理 VLAN 的預設閘道；設備另託管一台 Linux 虛擬機，作為管理員 VPN 端點與部署主機。
 
 ### Juniper EX3300-48T
 
@@ -32,7 +32,7 @@ EX3300 專用於帶外管理。每台伺服器的 IPMI/BMC 埠透過 1GbE 銅纜
 
 ### NFX250 (fw1) 介面詳情
 
-NFX250（主機名稱 `fw1`）執行 Junos 22.4R1.10，同時具備實體路由器及 VNF 主機（執行 WireGuard VM）的功能。
+NFX250（主機名稱 `fw1`）同時具備實體路由器及 VNF 主機（執行 VPN 與部署 VM）的功能。
 
 **實體介面（ge-0/0/x -- 8 個 RJ-45 1GbE 埠，用於伺服器管理及 IPMI）：**
 
@@ -52,20 +52,19 @@ NFX250（主機名稱 `fw1`）執行 Junos 22.4R1.10，同時具備實體路由�
 | xe-0/0/12 | trunk | 1113, 1007, 3000, 2116 | Arista (cr1) Et27/2 |
 | xe-0/0/13 | - | - | 未使用 |
 
-**路由介面（ge-1/0/x -- L3）：**
+**路由介面（L3）：**
 
-| 介面 | VLAN | IP 位址 | 用途 |
-|------|------|---------|------|
-| ge-1/0/0.0 | 2116 | 103.122.117.250/23, .241, .242, .252 + 2403:8ec0::11/48 | 台灣公用（untrust zone） |
-| ge-1/0/0.1 | 3000 | 192.168.0.254/24 | 帶內管理閘道 |
-| ge-1/0/0.2 | 1113 | 192.168.113.250/24 | API 網路 |
-| ge-1/0/0.3 | 1007 | 192.168.7.1/24 | OOB 管理閘道 |
-| fxp0 | mgmt | 192.168.7.11/24 | 設備管理 |
+| VLAN | 用途 |
+|------|------|
+| 2116 | 台灣公用（untrust zone） |
+| 3000 | 帶內管理閘道（192.168.0.254） |
+| 1113 | API 網路 |
+| 1007 | OOB 管理閘道 |
 
 **VNF（Virtual Network Function）：**
 
-- WireGuard VM 以名為 "wg" 的 VNF 形式在 NFX250 內執行。
-- SXE fabric 介面 (sxe-0/0/0) 以 MTU 9192 橋接實體埠至 VNF。
+- 管理 VM（VPN 端點及部署主機）以 VNF 形式在 NFX250 內執行。
+- SXE fabric 介面以 jumbo MTU 橋接實體埠至 VNF。
 
 ## Port-Channel 對應表
 
@@ -93,7 +92,7 @@ Port-channel 群組外仍在使用的埠：
 |----|------|------|--------|------|
 | Et27/2 | 10G | 已連接 | NFX250 | 1007, 1113, 2116 |
 | Et27/3 | 10G | 已連接 | EX3300 | 1007 |
-| Ma1 | 1G | 已連接 | EX3300（管理） | 192.168.7.15/24 |
+| Ma1 | 1G | 已連接 | EX3300（管理） | OOB 管理 |
 
 ## 實體拓撲圖
 
@@ -154,13 +153,12 @@ graph LR
 
 ## 運算節點 Bond 組態
 
-每台運算節點使用 2x25GbE LACP bond (bond0) 搭配 Mellanox ConnectX-4 Lx 網卡。各主機使用不同的介面命名；bond 透過自訂腳本部署。
+每台運算節點使用 2x25GbE LACP bond (bond0) 搭配 Mellanox ConnectX-4 Lx 網卡。各主機使用不同的介面命名；bond 組態由 [infra-labs-ops](https://github.com/cloud-native-taiwan/infra-labs-ops) 中的 Ansible `network` role 部署，變更時一次只重啟一台主機的 bond0，並在每台之前通過叢集健康檢查（health gate）。
 
 | 參數 | 值 |
 |------|-----|
 | 模式 | IEEE 802.3ad (LACP) |
 | 傳輸雜湊策略 | layer3+4 |
-| LACP 速率 | fast |
 | 網卡型號 | Mellanox ConnectX-4 Lx 25GbE |
 | 每鏈路速率 | 25000 Mbps |
 | 聚合頻寬 | 50 Gbps |
