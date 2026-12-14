@@ -52,7 +52,6 @@ Infra Labs 的計價是 **顯示計費（showback）**，不是真實的計費�
 | 儲存 | $0.04 / GiB-月 | 平價區塊儲存（DO/Vultr 約 $0.05–0.10）的約 65%：複寫式 Ceph RBD，無 SLA、無 QoS/IOPS 保證 |
 | GPU `TeslaT10` | +$0.25 / 小時 | T4/T10 等級社群／代管推論（$0.20–0.30） |
 | GPU `NVIDIA-A5000-24Q`（完整 24 GB） | +$0.25 / 小時 | RunPod/Vast 社群 A5000 隨需（$0.16–0.27） |
-| GPU `NVIDIA-A5000-12Q`（半張 12 GB） | +$0.125 / 小時 | 完整切片的一半 |
 | GPU `Intel-Arc-Pro-B50-VF` | +$0.15 / 小時 | 無雲端對標；依 INT8 TOPS（約 170）歸入 T 級，MSRP $349 |
 
 ### 每月成本範例（24/7 運轉）

@@ -4,19 +4,21 @@ sidebar_position: 2
 
 # 節點角色與服務配置
 
-本頁將每台 Infra Labs 伺服器對應至其指派的角色，並記錄各主機上運行的 OpenStack 和 Ceph daemon。資料來源為 Docker 容器即時檢視、Ceph daemon 列表及 OpenStack 服務目錄。
+本頁將每台 Infra Labs 伺服器對應至其指派的角色，並記錄各主機上運行的 OpenStack 和 Ceph daemon。資料來源為 Kolla-Ansible inventory 群組、cephadm service spec 及 Ceph daemon 列表。資料更新於 2026-12。
 
 ---
 
 ## 角色矩陣
 
-| 主機名稱 | Controller | Compute | Ceph MON | Ceph MGR | Ceph OSD | OVN Gateway | RGW |
-|----------|-----------|---------|----------|----------|----------|-------------|-----|
-| openstack01 | 是 | 是 | 是 | 是（standby） | 是（3） | 是 | 是 |
-| openstack02 | 是 | 是 | 是 | 是（active） | 是（5） | 是 | 是 |
-| openstack04 | 是 | 是 | 是 | 否 | 是（4） | 是 | 是 |
-| openstack05 | 否 | 是 | 否 | 否 | 是（3） | 否 | 否 |
-| openstack06 | 否 | 否 | 否 | 否 | 是（2） | 否 | 否 |
+| 主機名稱 | Controller | Compute | GPU | Ceph MON | Ceph MGR | Ceph OSD | OVN Gateway | RGW |
+|----------|-----------|---------|-----|----------|----------|----------|-------------|-----|
+| openstack01 | 是 | 是 | 否 | 是 | 候選 | 是（3） | 是 | 是 |
+| openstack02 | 是 | 是 | 否 | 是 | 候選 | 是（5） | 是 | 是 |
+| openstack04 | 是 | 是 | 是（Tesla T10） | 是 | 候選 | 是（4） | 是 | 是 |
+| openstack05 | 否 | 是 | 是（RTX A5000、Arc Pro B50） | 否 | 否 | 是（3） | 否 | 否 |
+| openstack06 | 否 | 否 | 否 | 否 | 否 | 是（2） | 否 | 否 |
+
+Ceph MGR 共運行 2 個，由 cephadm 排在帶有 `mgr` 標籤的控制節點上；哪一台為 active 由 Ceph 決定，會隨重開機或故障轉移而改變。
 
 ---
 
@@ -26,7 +28,7 @@ sidebar_position: 2
 
 ### 控制節點上的 OpenStack 服務
 
-以下容器在每台控制節點上運行（來自 openstack01 的 `docker ps` 觀察結果；openstack02 和 openstack04 運行同等組合）：
+以下容器依 Kolla-Ansible inventory 群組部署於控制節點。大多數服務在三台控制節點上都有運行；標註「僅 01、02」者只部署於 openstack01 和 openstack02（Kolla 的 `storage` 與 `monitoring` 群組）。
 
 **身分認證（Keystone）**
 - keystone
@@ -53,9 +55,9 @@ sidebar_position: 2
 
 **區塊儲存（Cinder）**
 - cinder_api
-- cinder_backup
 - cinder_scheduler
-- cinder_volume
+- cinder_volume（僅 01、02）
+- cinder_backup（僅 01、02）
 
 **映像（Glance）**
 - glance_api
@@ -82,7 +84,7 @@ sidebar_position: 2
 - designate_worker
 - designate_backend_bind9
 
-**負載均衡器（Octavia）**
+**負載均衡器（Octavia，僅使用 OVN provider，不建立 amphora VM）**
 - octavia_api
 - octavia_driver_agent
 - octavia_health_manager
@@ -91,6 +93,14 @@ sidebar_position: 2
 
 **Placement**
 - placement_api
+
+**計價（CloudKitty）**
+- cloudkitty_api
+- cloudkitty_processor
+
+**OpenSearch（儲存計價資料及服務日誌，僅供內部使用）**
+- opensearch
+- opensearch_dashboards
 
 **資料庫**
 - mariadb
@@ -117,17 +127,20 @@ sidebar_position: 2
 - ovn_sb_db_relay_1
 
 **監控與日誌**
-- prometheus_server
-- prometheus_alertmanager
+- prometheus_server（僅 01、02）
+- prometheus_alertmanager（僅 01、02）
+- prometheus_blackbox_exporter（僅 01、02）
+- prometheus_openstack_exporter（僅 01、02）
+- grafana（僅 01、02）
 - prometheus_node_exporter
 - prometheus_cadvisor
 - prometheus_libvirt_exporter
 - prometheus_memcached_exporter
 - prometheus_mysqld_exporter
-- prometheus_blackbox_exporter
-- prometheus_openstack_exporter
-- ipmi_exporter
-- grafana
+- prometheus_openstack_network_exporter
+- prometheus_valkey_exporter
+- prometheus_elasticsearch_exporter
+- ipmi_exporter（由 Ansible 另行部署，非 Kolla 容器）
 - fluentd
 
 **工具**
@@ -140,9 +153,9 @@ sidebar_position: 2
 
 ### openstack05
 
-僅運行 Nova compute 和 Ceph OSD daemon。不參與控制平面或 OVN gateway chassis 集合。
+運行 Nova compute 和 Ceph OSD daemon，並提供 GPU passthrough（RTX A5000、Intel Arc Pro B50 SR-IOV VF）。不參與控制平面或 OVN gateway chassis 集合。
 
-容器：nova_compute、nova_libvirt、nova_ssh、neutron_ovn_metadata_agent、ovn_controller、openvswitch_db、openvswitch_vswitchd、prometheus_node_exporter、prometheus_cadvisor、fluentd、kolla_toolbox、cron，以及 Ceph OSD daemon。
+容器：nova_compute、nova_libvirt、nova_ssh、neutron_ovn_agent、neutron_ovn_metadata_agent、ovn_controller、openvswitch_db、openvswitch_vswitchd、prometheus_node_exporter、prometheus_cadvisor、prometheus_libvirt_exporter、prometheus_openstack_network_exporter、fluentd、kolla_toolbox、cron，以及 Ceph OSD daemon。
 
 ### openstack06
 
@@ -157,7 +170,7 @@ sidebar_position: 2
 | 服務 | Quorum 模型 | 可容忍故障數 | 備註 |
 |------|------------|-------------|------|
 | MariaDB Galera | 3 取 2 | 1 個節點 | Galera 需要多數決才能寫入 |
-| RabbitMQ | 3 取 2 | 1 個節點 | 跨叢集鏡像佇列 |
+| RabbitMQ | 3 取 2 | 1 個節點 | RabbitMQ 4.3；持久佇列為 quorum queue（Raft），RPC 回覆佇列為暫時性 classic queue |
 | Ceph MON | 3 取 2 | 1 個節點 | Paxos 共識機制管理叢集 map |
 | OVN NB DB | 3 取 2 | 1 個節點 | Raft 共識機制（OVSDB clustering） |
 | OVN SB DB | 3 取 2 | 1 個節點 | Raft 共識機制（OVSDB clustering） |
@@ -166,12 +179,14 @@ sidebar_position: 2
 
 ### 控制節點角色不對稱性
 
-雖然三台控制節點運行相同的容器組合，但部分服務具有不對稱的 active/standby 角色：
+雖然三台控制節點運行的 OpenStack 服務大致相同，但部分服務具有不對稱的角色：
 
-| 服務 | Active | Standby |
-|------|--------|---------|
-| Ceph MGR | openstack02 | openstack01 |
-| Keepalived（VIP 持有者） | 依 VRRP 選舉而定 | 其餘控制節點 |
+| 服務 | 配置方式 |
+|------|----------|
+| Ceph MGR | 2 個 MGR，active/standby 由 Ceph 決定，可能在控制節點之間移動 |
+| Keepalived（VIP 持有者） | 依 VRRP 選舉而定，其餘控制節點待命 |
+| cinder-volume / cinder-backup | 僅在 openstack01、02 上運行；尚未設定 active-active 叢集，volume 操作依賴負責該 volume 的主機在線 |
+| Prometheus / Alertmanager / Grafana | 僅在 openstack01、02 上運行 |
 
 ---
 

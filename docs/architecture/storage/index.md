@@ -5,7 +5,7 @@ sidebar_label: "儲存架構"
 
 # 儲存架構
 
-Infra Labs 使用 Ceph 作為統一儲存後端，從單一叢集提供 block（RBD）、object（RGW/S3）及 filesystem（CephFS）服務。Ceph 叢集橫跨五台 OSD 主機，共 17 個 OSD，組織為三個裝置類別層級：NVMe 用於高效能工作負載、SATA SSD 用於具成本效益的持久性儲存、HDD 用於大容量儲存及備份。
+Infra Labs 使用 Ceph 作為統一儲存後端，從單一叢集提供 block（RBD）及 object（RGW/S3）服務（目前未部署 CephFS）。Ceph 叢集橫跨五台 OSD 主機，共 17 個 OSD，組織為三個裝置類別層級：NVMe 用於 VM 及 volume、SATA SSD 僅用於維運端可重建的快取資料、HDD 用於映像、備份及物件儲存。資料更新於 2026-12。
 
 ---
 
@@ -15,6 +15,7 @@ Infra Labs 使用 Ceph 作為統一儲存後端，從單一叢集提供 block（
 - **與 OpenStack 緊密整合**——Nova、Cinder、Glance 及 Cinder Backup 均使用原生 RBD 驅動程式。物件儲存由 Ceph RGW 提供，並整合 Keystone 認證。
 - **主機層級 failure domain**——所有 CRUSH 規則以 `host` 作為 failure domain，確保副本分佈在不同的實體伺服器上。
 - **Cephadm 部署**——叢集由 Cephadm 管理，透過容器化模型處理 daemon 生命週期、升級及監控。
+- **宣告式 day-2 組態**——Ceph 的執行期組態（`ceph config`）由 Ansible role 宣告式管理，先比對差異再套用，避免手動調整造成漂移。
 
 ---
 
@@ -22,10 +23,10 @@ Infra Labs 使用 Ceph 作為統一儲存後端，從單一叢集提供 block（
 
 | 參數 | 數值 |
 |------|------|
-| 版本 | Tentacle（Ceph 20.x） |
+| 版本 | Umbrella（Ceph 21.2.x）；OpenStack 服務映像內的用戶端程式庫為 Tentacle（20.2.x） |
 | 部署工具 | Cephadm |
 | MON daemon | 3（openstack01、openstack02、openstack04） |
-| MGR daemon | 2（openstack02 active、openstack01 standby） |
+| MGR daemon | 2（排在控制節點上，active/standby 由 Ceph 決定） |
 | OSD daemon | 17 |
 | RGW daemon | 3（每台控制主機一個，single zone） |
 
@@ -37,8 +38,8 @@ Infra Labs 使用 Ceph 作為統一儲存後端，從單一叢集提供 block（
 graph LR
     subgraph Ceph["Ceph Cluster"]
         subgraph NVMe["NVMe Tier"]
-            N1["openstack01<br/>2x KIOXIA CD6<br/>6.98 TiB"]
-            N2["openstack02<br/>4x KIOXIA CD6<br/>7.00 TiB"]
+            N1["openstack01<br/>1x Samsung PM983 + 1x KIOXIA CD6<br/>6.98 TiB"]
+            N2["openstack02<br/>2x KIOXIA CD6（4 namespaces）<br/>7.00 TiB"]
             N3["openstack04<br/>2x Samsung PM983<br/>6.98 TiB"]
         end
 
@@ -49,8 +50,8 @@ graph LR
         end
 
         subgraph HDD["HDD Tier"]
-            H1["openstack04<br/>2x Seagate X18<br/>29.10 TiB"]
-            H2["openstack05<br/>2x Seagate X18<br/>29.10 TiB"]
+            H1["openstack04<br/>1x Seagate X18 + 1x Toshiba MG08<br/>29.10 TiB"]
+            H2["openstack05<br/>1x WD HC550 + 1x Seagate 16TB<br/>29.10 TiB"]
             H3["openstack06<br/>2x Seagate X18<br/>29.10 TiB"]
         end
     end
@@ -59,8 +60,8 @@ graph LR
 | 層級 | 裝置類別 | 主機 | OSD 數量 | 原始容量 | 主要用途 |
 |------|----------|------|----------|----------|----------|
 | NVMe | nvme | openstack01、02、04 | 8 | 20.96 TiB | VM volumes（`volumes`）、ephemeral disks（`vms`）、RGW metadata |
-| SATA SSD | sata_ssd | openstack01、02、05 | 3 | 4.38 TiB | 具成本效益的 volumes（`volumes-sata-ssd`） |
-| HDD | hdd | openstack04、05、06 | 6 | 87.30 TiB | 備份、Glance 映像、RGW bucket 資料 |
+| SATA SSD | sata_ssd | openstack01、02、05 | 3 | 4.38 TiB | 維運端快取 volumes（`volumes-sata-ssd`，只存放可重建的資料） |
+| HDD | hdd | openstack04、05、06 | 6 | 87.30 TiB | 備份、Glance 映像、RGW bucket 資料（WAL/DB 與資料共置於同一顆 HDD） |
 
 ---
 
@@ -69,8 +70,8 @@ graph LR
 | OpenStack 服務 | Ceph 介面 | Pool | 層級 |
 |----------------|----------|------|------|
 | Nova（ephemeral disks） | RBD | vms | NVMe |
-| Cinder（高效能 volumes） | RBD | volumes | NVMe |
-| Cinder（標準 volumes） | RBD | volumes-sata-ssd | SATA SSD |
+| Cinder（預設 volume type `NVMe`） | RBD | volumes | NVMe |
+| Cinder（維運端快取，非租戶資料） | RBD | volumes-sata-ssd | SATA SSD |
 | Cinder Backup | RBD | backups | HDD |
 | Glance（映像） | RBD | images | HDD |
 | Swift / S3（物件儲存） | RGW | default.rgw.buckets.data | HDD |

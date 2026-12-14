@@ -15,12 +15,13 @@ Infra Labs 為 CNTUG（Cloud Native Taiwan User Group）成員提供社群基礎
 
 | 層級 | 技術 | 備註 |
 |------|------|------|
-| 雲端平台 | OpenStack | 透過 Kolla-Ansible 部署（容器化服務） |
-| 儲存 | Ceph | 透過 Cephadm 部署；提供 block（RBD）、object（RGW/S3）及 filesystem（CephFS） |
+| 雲端平台 | OpenStack 2026.2 | 透過 Kolla-Ansible 部署（容器化服務） |
+| 儲存 | Ceph Umbrella（21.2.x） | 透過 Cephadm 部署；提供 block（RBD）及 object（RGW/S3）。目前未部署 CephFS |
 | 網路（overlay） | OVN | 分散式虛擬路由器、交換器、安全群組及負載均衡器 |
 | 網路（實體） | Arista DCS-7060CX-32S（核心）、Juniper NFX250（邊界） | BGP、VLAN trunking、100G 上行鏈路 |
 | 管理交換器 | Juniper EX3300-48T | 帶外管理及 IPMI 存取 |
 | 運算架構 | x86_64 | 所有伺服器皆使用 AMD EPYC 或 Intel Xeon 處理器 |
+| 加速器 | NVIDIA / Intel GPU | 以 PCI passthrough（含 SR-IOV VF）提供給 VM，詳見[運算架構](compute/hardware-inventory.md#gpu-與-pci-passthrough) |
 | 計價（顯示計費） | CloudKitty | 計算各專案的資源成本以產生顯示計費報表；計價資料儲存於 OpenSearch |
 
 ---
@@ -59,7 +60,8 @@ Infra Labs 為 CNTUG（Cloud Native Taiwan User Group）成員提供社群基礎
 
 | 服務 | 網址 | 說明 |
 |------|------|------|
-| OpenStack 儀表板 | `openstack.cloudnative.tw` | Horizon 及 Skyline 網頁介面，供租戶自助操作 |
+| OpenStack 儀表板（Horizon）及 API | `openstack.cloudnative.tw` | Horizon 網頁介面及 OpenStack API，供租戶自助操作 |
+| Skyline 儀表板 | `console.cloudnative.tw` | 另一套網頁介面，功能與 Horizon 相近 |
 | S3 相容物件儲存 | `s3.cloudnative.tw` | Ceph RGW 端點，提供 S3 API |
 
 ---
@@ -106,7 +108,7 @@ Infra Labs 採用 IPv4 與 IPv6 dual stack。
 **決策：** 採用 Ceph 作為統一儲存後端。
 
 **理由：**
-- 單一叢集同時提供 RBD（Cinder/Glance 的 block storage）、RGW（S3 相容 object storage）及 CephFS（共享檔案系統）。
+- 單一叢集同時提供 RBD（Cinder/Glance 的 block storage）及 RGW（S3 相容 object storage）；日後如有需要也能加上 CephFS（目前未部署）。
 - 可透過新增 OSD 節點水平擴展。
 - 與 OpenStack 緊密整合（原生 Cinder 及 Glance 驅動程式）。
 - 成熟且經全球生產環境實戰驗證。
@@ -150,7 +152,7 @@ Infra Labs 採用 IPv4 與 IPv6 dual stack。
 **理由：**
 - 顯示計費能凸顯免費基礎設施的真實價值，並溫和地鼓勵清理閒置資源，而不引入金流或計費的負擔。
 - CloudKitty 為 OpenStack 原生計價服務，可直接取用既有的 Keystone、Nova 及 Prometheus 資料。
-- Kolla-Ansible 2026.1 移除 influxdb 後，OpenSearch 為其支援的 storage v2 後端，且可與未來的集中式日誌共用同一套叢集。
+- Kolla-Ansible 2026.1 移除 influxdb 後，OpenSearch 為其支援的 storage v2 後端，並與服務日誌（短期保存）共用同一套叢集。
 - 費率錨定於平價雲端水準（無 SLA），詳見[資源計價方式](operations/resource-pricing.md)。
 
 ---

@@ -12,33 +12,41 @@ sidebar_position: 4
 
 ## 1. 南北向：租戶虛擬機至網際網路
 
-租戶虛擬機透過 OVN 分散式路由及閘道節點存取網際網路。非閘道運算節點透過 Geneve 隧道將南北向流量傳送至閘道 chassis。
+租戶虛擬機的對外流量依連線方式走不同路徑：
 
-**OVN Controller 閘道節點：** openstack01, openstack02, openstack04
+- **具 floating IP**：啟用分散式 floating IP，流量直接由 VM 所在運算節點的 br-ex（bond0.2116）進出，不經過閘道節點。
+- **無 floating IP（僅 SNAT）**：運算節點透過 Geneve 隧道將流量送至 HA gateway chassis，由其套用 SNAT 後送出。
+- **直接連接 provider network**：VM 的介面直接位於 VLAN 2116 上，不經過 OVN router。
 
-**非閘道節點（隧道至閘道）：** openstack05, openstack06
+**OVN gateway chassis：** openstack01, openstack02, openstack04
+
+**OVN compute chassis：** openstack01, openstack02, openstack04, openstack05（openstack06 不是 OVN chassis）
 
 ```mermaid
 sequenceDiagram
     participant VM as Tenant VM
     participant OVN_C as OVN Controller<br/>(Compute Node)
-    participant GW as OVN Gateway Node<br/>(openstack01/02/04)
+    participant GW as OVN Gateway Chassis<br/>(openstack01/02/04)
     participant Arista as Arista DCS-7060CX-32S
     participant UP as AS 38008<br/>(Upstream)
     participant Net as Internet
 
     VM->>OVN_C: Packet from VM
-    OVN_C->>GW: Geneve tunnel (port 6081)<br/>if compute node is not a gateway
-    GW->>Arista: bond0.2116 (VLAN 2116, tw-pub)
+    alt 具 floating IP
+        OVN_C->>Arista: 本機 br-ex (VLAN 2116, tw-pub)
+    else 無 floating IP（SNAT）
+        OVN_C->>GW: Geneve tunnel (port 6081)
+        GW->>Arista: bond0.2116 (VLAN 2116, tw-pub)
+    end
     Arista->>UP: Po1001 (2x100G)
     UP->>Net: Transit to Internet
 ```
 
 ### 說明
 
-- 閘道選擇由 OVN HA chassis group 管理；當閘道節點故障時，流量會自動切換。
+- SNAT 閘道選擇由 OVN HA chassis group 管理；當閘道節點故障時，流量會自動切換。
 - VLAN 2116 (tw-pub) 承載台灣公用 IP (103.122.116.0/22)。
-- 回程流量依循反向路徑：上游遞送至 Arista SVI，轉發至閘道節點，閘道節點再視需要透過隧道送回運算主機。
+- 回程流量依循反向路徑：上游遞送至 Arista SVI，再轉發至持有該位址的運算節點（floating IP）或閘道節點（SNAT）。
 
 ---
 
@@ -83,8 +91,8 @@ sequenceDiagram
 
 ### 說明
 
-- Geneve 增加約 50-54 位元組的額外負擔（外層 Ethernet + IP + UDP + Geneve header）。
-- 實體 MTU 為 9000 時，內層虛擬機 MTU 可安全維持在 1500，或若租戶網路需要 jumbo frame，可提升至約 8900。
+- Geneve 增加約 50-58 位元組的額外負擔（外層 Ethernet + IP + UDP + Geneve header）。
+- 租戶網路的 MTU 由 Neutron 自動設定（目前為 1442），VM 應透過 DHCP 取得此 MTU。
 
 ---
 
@@ -119,30 +127,31 @@ sequenceDiagram
 
 ## 5. API：使用者至 OpenStack
 
-外部使用者透過 HAProxy + Keepalived 對存取 OpenStack API，其負責 TLS 終結並將流量負載平衡至後端服務。
+外部使用者經由外部 VIP 存取 OpenStack API。HAProxy 與 Keepalived 運行於三個控制節點，負責 TLS 終結並將流量負載平衡至後端服務。
 
 ```mermaid
 sequenceDiagram
     participant User as User / Client
     participant DNS as DNS<br/>openstack.cloudnative.tw
+    participant VIP as 外部 VIP<br/>（私有位址，經邊界 NAT 對外；Keepalived 持有）
     participant HAProxy as HAProxy<br/>(TLS Termination)
-    participant VIP as Keepalived VIP<br/>192.168.113.252
     participant API as OpenStack API Services<br/>(openstack01/02/04)
 
     User->>DNS: Resolve openstack.cloudnative.tw
     DNS-->>User: IP address
-    User->>HAProxy: HTTPS request
-    HAProxy->>VIP: Via Keepalived VIP<br/>192.168.113.252
-    VIP->>API: Forward to backend<br/>(VLAN 1113)
+    User->>VIP: HTTPS request
+    VIP->>HAProxy: 持有 VIP 的控制節點
+    HAProxy->>API: Forward to backend<br/>(VLAN 1113)
     API-->>HAProxy: Response
     HAProxy-->>User: HTTPS response
 ```
 
 ### 說明
 
-- Keepalived 在控制節點間提供 VIP 故障轉移。
+- Keepalived 在控制節點間管理兩個 VIP：外部 VIP（公開端點）與內部 VIP 192.168.113.252（服務間及內部端點）。
 - HAProxy 終結 TLS，並將請求分發至 Keystone、Nova、Neutron、Cinder 及其他 API 端點。
 - API 流量在內部走 VLAN 1113。
+- Skyline 主控台（`console.cloudnative.tw`）則經由部署主機上的邊界 HAProxy 對外提供。
 
 ---
 
@@ -172,30 +181,29 @@ sequenceDiagram
 
 ## 7. 管理：管理員 VPN 存取
 
-管理員透過終結於 NFX250 VM 的 WireGuard VPN 存取基礎架構節點，該 VM 橋接至 OOB (IPMI/console) 及管理 (SSH) 網路。
+管理員透過終結於 NFX250 VM 的 VPN 存取基礎架構節點，該 VM 橋接至 OOB (IPMI/console) 及管理 (SSH) 網路。
 
 ```mermaid
 sequenceDiagram
     participant Admin as Administrator
-    participant WG as WireGuard VPN<br/>192.168.118.0/24
-    participant NFX as NFX250 VM<br/>192.168.7.3
-    participant OOB as OOB Network<br/>192.168.7.0/24
-    participant MGMT as Management Network<br/>192.168.0.0/24
+    participant VPN as Admin VPN
+    participant NFX as NFX250 VM
+    participant OOB as OOB Network
+    participant MGMT as Management Network
 
-    Admin->>WG: VPN connection
-    WG->>NFX: Tunnel to NFX250 VM
+    Admin->>VPN: VPN connection
+    VPN->>NFX: Tunnel to NFX250 VM
 
     alt IPMI / Switch Console Access
-        NFX->>OOB: Route to 192.168.7.0/24
+        NFX->>OOB: Route to OOB network
         OOB-->>Admin: IPMI / serial console
     else SSH to Compute Nodes
-        NFX->>MGMT: Route to 192.168.0.0/24
+        NFX->>MGMT: Route to management network
         MGMT-->>Admin: SSH session
     end
 ```
 
 ### 說明
 
-- WireGuard 從 192.168.118.0/24 分配位址給 VPN 客戶端。
-- NFX250 VM (192.168.7.3) 作為 VPN 子網與 OOB 網路 (192.168.7.0/24，供 IPMI 及交換機管理) 及管理網路 (192.168.0.0/24，供 SSH 至運算節點) 之間的閘道。
-- 這是管理存取的唯一支援路徑；不存在直接對公用網際網路暴露 SSH 的情形。
+- NFX250 VM 作為 VPN 客戶端與 OOB 網路（供 IPMI 及交換機管理）及管理網路（供 SSH 至運算節點）之間的閘道。
+- 管理用的 SSH 不直接對公用網際網路開放；SSH 與 IPMI 存取以 VPN 為主要路徑。
