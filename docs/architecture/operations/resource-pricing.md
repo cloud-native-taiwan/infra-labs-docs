@@ -100,7 +100,7 @@ GPU flavor 由其 `pci_passthrough:alias` 屬性自動偵測。若出現費率�
 費率調整由維運人員操作，流程概述如下（詳見維運手冊）：
 
 1. 修改計價腳本頂端的費率常數（vCPU、RAM、儲存、GPU、MULTIPLIER）。
-2. 重新推送腳本（以名稱 upsert，原地更新）。
+2. 重新推送腳本。CloudKitty 不允許修改已生效的腳本，因此推送工具會刪除同名的舊腳本再建立新腳本，並將生效日期設在過去，讓歷史週期也能以新費率重新計價（詳見 [cloudkitty-rate-card.md](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/runbooks/cloudkitty-rate-card.md)）。
 3. 若調整需套用到既有資料，對歷史週期觸發 **重新計價（reprocess）**，再重新產生受影響月份的報表。
 
 由於計價是按週期儲存的，**啟用計價之前** 收集的週期會被記為零費率，只能透過事後 reprocess 修正。

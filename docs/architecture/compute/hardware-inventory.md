@@ -132,7 +132,7 @@ GPU 以 Nova PCI passthrough 提供給 VM，使用者透過 flavor 的 `pci_pass
 | openstack05 | Intel Arc Pro B50 | `Intel-Arc-Pro-B50-VF` | SR-IOV VF（共 2 個） |
 
 - 原有的 A5000 半張 vGPU（`NVIDIA-A5000-12Q`）已於 2026-05 移除。
-- 閒置的 passthrough GPU 會在開機時預先綁定 `vfio-pci`，讓卡片進入低功耗狀態。
+- passthrough GPU 會在開機時預先綁定 `vfio-pci`。僅綁定 `vfio-pci` 並不會讓 NVIDIA GPU 進入低功耗狀態，因此閒置的 Tesla T10 與 RTX A5000 會由一台不受 Nova 管理的小型 VM 載入 NVIDIA 驅動程式來降低功耗；使用者的 VM 啟動前，libvirt hook 會自動釋出該 GPU，VM 結束後再收回。詳見 ops 儲存庫的 [`gpu-idle` role](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/ansible/roles/gpu-idle/README.md)。
 - 使用 GPU passthrough 的 VM 無法 live migration；主機維護時會原地重開機。
 - openstack05 為了 Arc Pro B50 的 SR-IOV 支援，使用 Debian backports 的較新核心。
 
