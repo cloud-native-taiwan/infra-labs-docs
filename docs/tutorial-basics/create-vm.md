@@ -36,7 +36,7 @@
 
 ## GPU
 
-Infra Labs 有數量有限的 GPU，需要的人可以申請。目前有 NVIDIA RTX A5000、Tesla T10 和 Intel Arc Pro B50，可用型號與計價方式列在[資源計價](../architecture/operations/resource-pricing.md)。
+Infra Labs 有數量有限的 GPU，需要的人可以申請。目前有 NVIDIA RTX A5000、Tesla T10、AMD Radeon PRO V710 和 Intel Arc Pro B50，可用型號與計價方式列在[資源計價](../architecture/operations/resource-pricing.md)。
 
 申請帳號時可在表單的「其餘設備」欄位填寫 GPU；已有帳號的人請寄信到 [infra@cloudnative.tw](mailto:infra@cloudnative.tw)，說明用途和大概的使用時間。
 
