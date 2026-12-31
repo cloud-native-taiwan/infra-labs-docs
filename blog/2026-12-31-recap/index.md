@@ -59,7 +59,7 @@ tags: [recap]
 
 ## 社群合作與使用案例
 
-今年跟**源來適你（opensource4you）**社群的合作持續加深，他們拿 Infra Labs 跑開源專案的開發跟 CI 環境，直接把整個平台的使用率拉高了一大截。源來適你的夥伴也有在 Facebook 寫了一篇分享：[〈CNCF Infra Labs 如何成為我們貢獻開源的一股力量〉](https://www.facebook.com/share/p/17VsALY6qJ/)。
+今年跟<B>源來適你（opensource4you）</B>社群的合作持續加深，他們拿 Infra Labs 跑開源專案的開發跟 CI 環境，直接把整個平台的使用率拉高了一大截。源來適你的夥伴也有在 Facebook 寫了一篇分享：[〈CNCF Infra Labs 如何成為我們貢獻開源的一股力量〉](https://www.facebook.com/share/p/17VsALY6qJ/)。
 
 另一個亮眼的成果是今年 7 月，ChengHao Yang（Jerry / tico88612）用 Infra Labs 的環境做實驗，文章順利登上 CNCF 官方部落格：[《Understanding dynamic resource allocation in Kubernetes》](https://www.cncf.io/blog/2026/07/01/understanding-dynamic-resource-allocation-in-kubernetes/)（[中文版](https://blog.yangjerry.tw/posts/dra-nvidia-gpu-overview/)）。
 
