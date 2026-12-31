@@ -53,6 +53,7 @@ Infra Labs 的計價是 **顯示計費（showback）**，不是真實的計費�
 | GPU `TeslaT10` | +$0.25 / 小時 | T4/T10 等級社群／代管推論（$0.20–0.30） |
 | GPU `NVIDIA-A5000-24Q`（完整 24 GB） | +$0.25 / 小時 | RunPod/Vast 社群 A5000 隨需（$0.16–0.27） |
 | GPU `Intel-Arc-Pro-B50-VF` | +$0.15 / 小時 | 無雲端對標；依 INT8 TOPS（約 170）歸入 T 級，MSRP $349 |
+| GPU `AMD-V710-VF` | 尚未訂定 | 訂定費率前僅計算運算成本 |
 
 ### 每月成本範例（24/7 運轉）
 
@@ -100,7 +101,7 @@ GPU flavor 由其 `pci_passthrough:alias` 屬性自動偵測。若出現費率�
 費率調整由維運人員操作，流程概述如下（詳見維運手冊）：
 
 1. 修改計價腳本頂端的費率常數（vCPU、RAM、儲存、GPU、MULTIPLIER）。
-2. 重新推送腳本（以名稱 upsert，原地更新）。
+2. 重新推送腳本。CloudKitty 不允許修改已生效的腳本，因此推送工具會刪除同名的舊腳本再建立新腳本，並將生效日期設在過去，讓歷史週期也能以新費率重新計價（詳見 [cloudkitty-rate-card.md](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/runbooks/cloudkitty-rate-card.md)）。
 3. 若調整需套用到既有資料，對歷史週期觸發 **重新計價（reprocess）**，再重新產生受影響月份的報表。
 
 由於計價是按週期儲存的，**啟用計價之前** 收集的週期會被記為零費率，只能透過事後 reprocess 修正。

@@ -21,7 +21,7 @@ Infra Labs 為 CNTUG（Cloud Native Taiwan User Group）成員提供社群基礎
 | 網路（實體） | Arista DCS-7060CX-32S（核心）、Juniper NFX250（邊界） | BGP、VLAN trunking、100G 上行鏈路 |
 | 管理交換器 | Juniper EX3300-48T | 帶外管理及 IPMI 存取 |
 | 運算架構 | x86_64 | 所有伺服器皆使用 AMD EPYC 或 Intel Xeon 處理器 |
-| 加速器 | NVIDIA / Intel GPU | 以 PCI passthrough（含 SR-IOV VF）提供給 VM，詳見[運算架構](compute/hardware-inventory.md#gpu-與-pci-passthrough) |
+| 加速器 | NVIDIA / AMD / Intel GPU | 以 PCI passthrough（含 SR-IOV VF）提供給 VM，詳見[運算架構](compute/hardware-inventory.md#gpu-與-pci-passthrough) |
 | 計價（顯示計費） | CloudKitty | 計算各專案的資源成本以產生顯示計費報表；計價資料儲存於 OpenSearch |
 
 ---

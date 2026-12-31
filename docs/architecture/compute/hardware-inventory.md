@@ -49,11 +49,11 @@ Ceph OSD 權重：osd.0（nvme、1.75 TiB）、osd.1（nvme、1.75 TiB）、osd.
 | CPU | AMD EPYC 7413（24C/48T） |
 | 核心 / 執行緒 | 24C / 48T |
 | 記憶體 | 256 GB DDR4 ECC |
-| 開機磁碟 | Seagate 15K 900 GB SAS x2 |
+| 開機磁碟 | Seagate 1200 800 GB SAS SSD x1 |
 | 資料網卡 | Mellanox ConnectX-4 Lx 2x25GbE（bond0、LACP） |
 | 管理網卡 | 4x1GbE 內建 |
 | Ceph 磁碟 | Samsung PM983 3.84 TB NVMe (MZ4LB3T8HALS) x2、Seagate EXOS X18 16 TB HDD (ST16000NM000J)、Toshiba MG08-D 16 TB HDD (MG08ACA16TE) |
-| GPU | NVIDIA Tesla T10（PCI passthrough） |
+| GPU | NVIDIA Tesla T10 x1（整張 PCI passthrough）、AMD Radeon PRO V710（SR-IOV） |
 
 Ceph OSD 權重：osd.9（nvme、3.49 TiB）、osd.13（nvme、3.49 TiB）、osd.8（hdd、14.55 TiB）、osd.37（hdd、14.55 TiB）。
 
@@ -128,13 +128,15 @@ GPU 以 Nova PCI passthrough 提供給 VM，使用者透過 flavor 的 `pci_pass
 | 主機 | 裝置 | Nova PCI alias | 提供方式 |
 |------|------|----------------|----------|
 | openstack04 | NVIDIA Tesla T10 | `TeslaT10` | 整張卡 passthrough |
+| openstack04 | AMD Radeon PRO V710 | `AMD-V710-VF` | SR-IOV VF（目前 1 個） |
 | openstack05 | NVIDIA RTX A5000 | `NVIDIA-A5000-24Q` | 整張卡 passthrough（24 GB） |
 | openstack05 | Intel Arc Pro B50 | `Intel-Arc-Pro-B50-VF` | SR-IOV VF（共 2 個） |
 
 - 原有的 A5000 半張 vGPU（`NVIDIA-A5000-12Q`）已於 2026-05 移除。
-- 閒置的 passthrough GPU 會在開機時預先綁定 `vfio-pci`，讓卡片進入低功耗狀態。
+- passthrough GPU 會在開機時預先綁定 `vfio-pci`。僅綁定 `vfio-pci` 並不會讓 NVIDIA GPU 進入低功耗狀態，因此閒置的 Tesla T10 與 RTX A5000 會由一台不受 Nova 管理的小型 VM 載入 NVIDIA 驅動程式來降低功耗；使用者的 VM 啟動前，libvirt hook 會自動釋出該 GPU，VM 結束後再收回。詳見 ops 儲存庫的 [`gpu-idle` role](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/ansible/roles/gpu-idle/README.md)。
+- Radeon PRO V710 透過 AMD MxGPU（GIM 主機驅動程式）切分 VF，所有 VF 均分 GPU 記憶體，因此每個 VF 的資源量取決於 VF 數量。詳見 [v710-mxgpu.md](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/runbooks/v710-mxgpu.md)。
 - 使用 GPU passthrough 的 VM 無法 live migration；主機維護時會原地重開機。
-- openstack05 為了 Arc Pro B50 的 SR-IOV 支援，使用 Debian backports 的較新核心。
+- openstack05 為了 Arc Pro B50 的 SR-IOV 支援，使用來自 Debian testing 的較新核心。
 
 ### 網卡摘要
 

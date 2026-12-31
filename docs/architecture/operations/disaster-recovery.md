@@ -13,7 +13,7 @@ sidebar_position: 2
 | 設定檔 | Git 儲存庫（[infra-labs-ops](https://github.com/cloud-native-taiwan/infra-labs-ops)） | 權威的事實來源 |
 | 機密資料 | 設定檔儲存庫中的 Ansible Vault 加密 | Vault 密碼由管理員保管，不納入 Git |
 | Ceph 資料 | 透過複寫保護（租戶 pool 為 size=3） | 不能替代備份 |
-| MariaDB | 由部署主機排程執行 `kolla-ansible mariadb-backup`：每週一次完整備份、其餘每日增量備份（[ADR-0020](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0020-mariadb-backup.md)）；備份逾期未成功時會告警 | 備份存放於叢集內，目前沒有異地副本 |
+| MariaDB | 由部署主機排程執行 `kolla-ansible mariadb-backup`：每週一次完整備份、其餘每日增量備份（[ADR-0020](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0020-mariadb-backup.md)）；備份逾期未成功時會告警 | 備份存放於 openstack04，保留最新 4 份完整備份及其增量備份；目前沒有異地副本 |
 | OpenStack 映像檔（Glance） | 位於 Ceph「images」pool（HDD，size=3） | |
 | Cinder 磁碟區 | 位於 Ceph「volumes」pool（NVMe，size=3） | |
 | 快取資料 | 位於 Ceph「volumes-sata-ssd」pool（size=2） | 僅存放可重建的維運快取（[ADR-0026](https://github.com/cloud-native-taiwan/infra-labs-ops/blob/main/docs/adr/0026-sata-ssd-cache-pool-replication.md)） |

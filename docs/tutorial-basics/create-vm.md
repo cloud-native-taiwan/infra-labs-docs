@@ -36,8 +36,10 @@
 
 ## GPU
 
-Infra Labs 有數量有限的 GPU，需要的人可以申請。目前有 NVIDIA RTX A5000、Tesla T10 和 Intel Arc Pro B50，可用型號與計價方式列在[資源計價](../architecture/operations/resource-pricing.md)。
+Infra Labs 有數量有限的 GPU，需要的人可以申請。目前有 NVIDIA RTX A5000、Tesla T10、AMD Radeon PRO V710 和 Intel Arc Pro B50，可用型號與計價方式列在[資源計價](../architecture/operations/resource-pricing.md)。
 
 申請帳號時可在表單的「其餘設備」欄位填寫 GPU；已有帳號的人請寄信到 [infra@cloudnative.tw](mailto:infra@cloudnative.tw)，說明用途和大概的使用時間。
 
 使用 GPU 的 VM 無法線上遷移（live migration），主機維護時會隨主機原地重新開機。
+
+請避免對使用 NVIDIA GPU 的 VM 執行 suspend：主機重新開機後，已 suspend 的 VM 可能無法恢復（resume），此時請改用硬重啟（hard reboot）啟動。
